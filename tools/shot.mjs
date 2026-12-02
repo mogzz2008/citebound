@@ -9,7 +9,7 @@ page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') 
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 await page.goto(base);
 await page.waitForTimeout(1800);
-await page.screenshot({ path: `${out}/1-hero.png` });
+await page.screenshot({ path: `${out}/1-hero.png`, timeout: 120000 });
 await page.click('.sample[data-q^="Does sleep"]');
 await page.waitForSelector('li[data-step=done]', { timeout: 60000 });
 await page.waitForTimeout(3500);

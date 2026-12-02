@@ -36,11 +36,11 @@
         <p class="pop-note">Whatever drafts, the checker decides. Every sentence must match a retrieved source sentence.</p>
         <label class="opt"><input type="radio" name="model" value="community" checked /> <span><b>Community model</b><small>Keyless open endpoint (Pollinations). Your question and the evidence are sent to it.</small></span></label>
         <label class="opt"><input type="radio" name="model" value="byok" /> <span><b>Your own key</b><small>Any OpenAI-compatible endpoint. Key stays in this tab only.</small></span></label>
-        <div class="byok" id="byok" hidden>
+        <form class="byok" id="byok" hidden>
           <input id="byok-endpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" aria-label="Endpoint" />
           <input id="byok-model" type="text" placeholder="gpt-4o-mini" aria-label="Model" />
           <input id="byok-key" type="password" placeholder="sk-…" aria-label="API key" autocomplete="off" />
-        </div>
+        </form>
         <label class="opt"><input type="radio" name="model" value="off" /> <span><b>No model</b><small>Quote the strongest evidence verbatim. Fully deterministic.</small></span></label>
       </div>
     </header>

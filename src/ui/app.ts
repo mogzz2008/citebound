@@ -131,6 +131,7 @@ export class App {
     document.addEventListener('click', (e) => {
       if (!pop.hidden && !pop.contains(e.target as Node)) this.closePop();
     });
+    $('#byok').addEventListener('submit', (e) => e.preventDefault());
     const store = safeSession();
     for (const id of ['byok-endpoint', 'byok-model', 'byok-key']) {
       const el = $(`#${id}`) as HTMLInputElement;
