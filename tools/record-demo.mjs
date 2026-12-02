@@ -12,7 +12,8 @@ mkdirSync(`${OUT}/frames`, { recursive: true });
 const dur = (id) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', `${DEMO}/voice/${id}.wav`]).toString());
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--disable-dev-shm-usage', '--force-color-profile=srgb'] });
-const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+const DSF = Number(process.env.DSF ?? 1.5);
+const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: DSF });
 const page = await ctx.newPage();
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -55,9 +56,17 @@ cdp.on('Page.screencastFrame', async (f) => {
 });
 
 const scenes = [];
+// Camera keyframes for the compose step (CSS px in the 1920x1080 viewport; z = zoom).
+const camera = [];
+const cam = async (target, z = 1) => {
+  let c = { x: 960, y: 540 };
+  if (target && typeof target.boundingBox === 'function') { const b = await target.boundingBox(); if (b) c = { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }
+  else if (target) c = target;
+  camera.push({ t: now(), x: c.x, y: c.y, z });
+};
 let t0 = 0;
 const now = () => Date.now() / 1000 - t0;
-async function scene(id, fn, pad = 0.5) {
+async function scene(id, fn, pad = 0.35) {
   const start = now();
   scenes.push({ id, start });
   await fn();
@@ -67,89 +76,120 @@ async function scene(id, fn, pad = 0.5) {
   console.log(`scene ${id} ${start.toFixed(2)}s len ${(now() - start).toFixed(2)} (voice ${dur(id).toFixed(2)})`);
 }
 
-await page.goto(URL0 + '?demo=1');
-await page.waitForTimeout(1500);
+// Warm the per-tab cache for the check-a-draft and refusal runs only (the Ask run in scene 03 stays fully live).
+await page.goto(URL0);
+await page.click('#tab-check');
+await page.click('#draft-sample');
+await page.click('#check-go');
+await page.waitForSelector('li[data-step=done]', { timeout: 150000 });
+await page.click('#tab-ask');
+await page.click('.sample.ghost');
+await page.waitForSelector('li[data-step=done]', { timeout: 150000 });
 await page.goto(URL0);
 await page.mouse.move(960, 700);
-await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: Math.round(1920 * DSF), maxHeight: Math.round(1080 * DSF), everyNthFrame: 1 });
 t0 = Date.now() / 1000;
 const W = (ms) => page.waitForTimeout(ms);
 
-await scene('01', async () => { await W(1200); await moveToLoc(page.locator('#q'), 1600, -200, 0); });
+await scene('01', async () => { await cam(null, 1); await W(900); await cam({ x: 960, y: 330 }, 1.12); await moveToLoc(page.locator('#q'), 1600, -200, 0); });
 await scene('02', async () => {
+  await cam(page.locator('.samples'), 1.3);
   await W(600);
   for (const b of await page.locator('.sample').all()) { await moveToLoc(b, 650); await W(500); }
   await moveToLoc(page.locator('#q'), 900, -250, 0);
 });
 await scene('03', async () => {
+  await cam(page.locator('#ask-form'), 1.4);
   await clickLoc(page.locator('#q'), 300, -250, 0);
   await page.keyboard.type('Does sleep deprivation impair working memory?', { delay: 45 });
   await W(300);
   await clickLoc(page.locator('#ask-go'), 700);
+  await W(500);
+  await cam(page.locator('.trace'), 1.35);
   await moveTo(330, 520, 900);
-  await page.waitForSelector('li[data-step=done]', { timeout: 90000 });
+  await page.waitForSelector('li[data-step=done]', { timeout: 150000 });
 }, 0.3);
-await scene('04', async () => { await W(800); await moveToLoc(page.locator('.prose'), 1200, 0, -40); });
+await scene('04', async () => { await cam(null, 1); await W(1400); await cam(page.locator('.draft'), 1.25); await moveToLoc(page.locator('.prose'), 1200, 0, -40); });
 await scene('05', async () => {
   const s = page.locator('.prose .sent.v-supported').first();
   await clickLoc(s, 900, -120, 0);
-  await W(1200);
+  await W(500);
+  await cam(page.locator('#inspector'), 1.45);
+  await W(700);
   await moveToLoc(page.locator('#inspector'), 1200);
 });
 await scene('06', async () => {
+  await cam({ x: 1150, y: 420 }, 1.12);
   const cites = page.locator('.prose .cite');
   const n = Math.min(3, await cites.count());
-  for (let i = 0; i < n; i++) { await moveToLoc(cites.nth(i), 800); await W(1600); }
+  for (let i = 0; i < n; i++) { await moveToLoc(cites.nth(i), 650); await W(1050); }
   const s2 = page.locator('.prose .sent').nth(1);
   if (await s2.count()) await clickLoc(s2, 800, -100, 0);
   await W(800);
 });
 await scene('07', async () => {
   const c = page.locator('.conflicts');
-  if (await c.count()) { const b = await c.boundingBox(); if (b) await smoothScroll(Math.max(0, (await page.evaluate(() => scrollY)) + b.y - 300)); await moveToLoc(c, 1000); }
+  if (await c.count()) { const b = await c.boundingBox(); if (b) await smoothScroll(Math.max(0, (await page.evaluate(() => scrollY)) + b.y - 300)); await cam(c, 1.4); await moveToLoc(c, 1000); }
   else { await moveToLoc(page.locator('#sources'), 1000); }
 });
 await scene('08', async () => {
+  await cam(null, 1);
   await smoothScroll(0);
-  await clickLoc(page.locator('#tab-check'), 900);
-  await W(500);
-  await clickLoc(page.locator('#draft-sample'), 900);
-  await W(1500);
-  await clickLoc(page.locator('#check-go'), 800);
-  await page.waitForSelector('li[data-step=done]', { timeout: 90000 });
+  await clickLoc(page.locator('#tab-check'), 600);
+  await W(200);
+  await clickLoc(page.locator('#draft-sample'), 600);
+  await cam(page.locator('#check-form'), 1.35);
+  await W(700);
+  await clickLoc(page.locator('#check-go'), 600);
+  await page.waitForSelector('li[data-step=done]', { timeout: 150000 });
   await W(400);
+  await cam(page.locator('.draft-head'), 1.3);
   await moveToLoc(page.locator('.prose .sent').first(), 900, -80, 0);
 }, 0.3);
 await scene('09', async () => {
   await moveToLoc(page.locator('.prose .sent').nth(1), 900, -60, 0);
   await W(1400);
+  await cam(page.locator('.prose'), 1.4);
   await clickLoc(page.locator('.prose .sent').nth(1), 300, -60, 0);
-  await W(2600);
+  await W(600);
+  await cam(page.locator('#inspector'), 1.4);
+  await W(2000);
   await moveToLoc(page.locator('.prose .sent').nth(2), 900, -40, 0);
   await W(1600);
+  await cam(page.locator('.questions'), 1.35);
   await moveToLoc(page.locator('.questions'), 1000);
 });
 await scene('10', async () => {
+  await cam(null, 1);
   await smoothScroll(0);
-  await clickLoc(page.locator('#tab-ask'), 900);
-  await W(400);
-  await clickLoc(page.locator('.sample.ghost'), 900);
-  await page.waitForSelector('li[data-step=done]', { timeout: 90000 });
-  await moveToLoc(page.locator('.refusal'), 900);
+  await clickLoc(page.locator('#tab-ask'), 600);
+  await W(200);
+  await clickLoc(page.locator('.sample.ghost'), 600);
+  await page.waitForSelector('li[data-step=done]', { timeout: 150000 });
+  await cam(page.locator('.refusal'), 1.45);
+  await moveToLoc(page.locator('.refusal'), 700);
+  await W(1200);
 }, 0.3);
 await scene('11', async () => {
   await clickLoc(page.locator('#model-btn'), 900);
-  await W(2600);
+  await W(300);
+  await cam(page.locator('#model-pop'), 1.5);
+  await W(2000);
   await page.keyboard.press('Escape');
+  await cam(null, 1);
   const how = await page.locator('#how').boundingBox();
   if (how) await smoothScroll((await page.evaluate(() => scrollY)) + how.y - 160);
+  await cam(page.locator('.how'), 1.15);
   await W(500);
-  for (const li of (await page.locator('.flow li').all()).slice(0, 6)) { await moveToLoc(li, 450); await W(250); }
+  for (const li of (await page.locator('.flow li').all()).slice(0, 6)) { await moveToLoc(li, 350); await W(150); }
 });
 await scene('12', async () => {
+  await cam(null, 1);
   await page.goto(URL0);
   await page.mouse.move(960, 900); mouse = { x: 960, y: 900 };
-  await W(1200);
+  await W(600);
+  await cam({ x: 960, y: 300 }, 1.15);
+  await W(600);
 }, 1.5);
 
 const end = now();
@@ -167,5 +207,5 @@ for (let i = 0; i < frames.length; i++) {
 txt += `file 'frames/${String(frames.length - 1).padStart(6, '0')}.jpg'\n`;
 writeFileSync(`${OUT}/frames.ffconcat`, txt);
 const offset = frames[0] - (t0); // screencast clock vs wall clock (both epoch seconds)
-writeFileSync(`${OUT}/scenes.json`, JSON.stringify({ scenes, end, frames: frames.length, firstFrameOffset: offset, errors }, null, 1));
+writeFileSync(`${OUT}/scenes.json`, JSON.stringify({ scenes, camera, dsf: DSF, end, frames: frames.length, firstFrameOffset: offset, errors }, null, 1));
 console.log(`frames ${frames.length}, length ${end.toFixed(1)} s, console errors ${errors.length}`);
