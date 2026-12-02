@@ -1,0 +1,12 @@
+{
+ "_note": "Hand-written test fixture: a model reply that overreaches, to prove the checker catches it.",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "```json\n{\"sentences\": [{\"text\": \"Sleep deprivation impairs core cognitive functions, such as working memory.\", \"cites\": [2]}, {\"text\": \"Sleep deprivation improves working memory in 90% of adults.\", \"cites\": [1]}, {\"text\": \"Drinking coffee completely prevents every sleep-related memory deficit.\", \"cites\": [3]}]}\n```"
+   }
+  }
+ ]
+}

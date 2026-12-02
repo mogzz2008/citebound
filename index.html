@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Citebound: write only what you can cite</title>
+    <meta name="description" content="A writing agent that drafts only from retrieved, cited sources and turns every unsupported claim into a question." />
+    <meta name="theme-color" content="#0d0f14" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content="Citebound" />
+    <meta property="og:description" content="Drafts only from retrieved, cited sources. Refuses what it cannot cite." />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <header class="top">
+      <a class="brand" href="./" aria-label="Citebound home">
+        <span class="mark" aria-hidden="true"><b>[</b><em>c</em><b>]</b></span>
+        <span class="word">Citebound</span>
+      </a>
+      <nav class="tabs" role="tablist" aria-label="Mode">
+        <button role="tab" id="tab-ask" aria-selected="true" aria-controls="panel-ask" data-mode="ask">Ask</button>
+        <button role="tab" id="tab-check" aria-selected="false" aria-controls="panel-check" data-mode="check">Check a draft</button>
+        <span class="tab-ink" aria-hidden="true"></span>
+      </nav>
+      <div class="top-actions">
+        <button class="chip" id="model-btn" aria-label="Drafting model: Community model" aria-haspopup="dialog" aria-expanded="false" aria-controls="model-pop">
+          <span class="dot" aria-hidden="true"></span><span id="model-label">Community model</span>
+        </button>
+        <button class="icon-btn" id="sound-btn" aria-pressed="false" aria-label="Sound cues (off)" title="Sound cues">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="mute" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="pop" id="model-pop" role="dialog" aria-label="Drafting model" hidden>
+        <p class="pop-title">Who drafts?</p>
+        <p class="pop-note">Whatever drafts, the checker decides. Every sentence must match a retrieved source sentence.</p>
+        <label class="opt"><input type="radio" name="model" value="community" checked /> <span><b>Community model</b><small>Keyless open endpoint (Pollinations). Your question and the evidence are sent to it.</small></span></label>
+        <label class="opt"><input type="radio" name="model" value="byok" /> <span><b>Your own key</b><small>Any OpenAI-compatible endpoint. Key stays in this tab only.</small></span></label>
+        <div class="byok" id="byok" hidden>
+          <input id="byok-endpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" aria-label="Endpoint" />
+          <input id="byok-model" type="text" placeholder="gpt-4o-mini" aria-label="Model" />
+          <input id="byok-key" type="password" placeholder="sk-…" aria-label="API key" autocomplete="off" />
+        </div>
+        <label class="opt"><input type="radio" name="model" value="off" /> <span><b>No model</b><small>Quote the strongest evidence verbatim. Fully deterministic.</small></span></label>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="hero">
+        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> Retrieval-first writing agent</p>
+        <h1 id="headline">Write only what you can cite.</h1>
+        <p class="lede">Citebound searches OpenAlex, Crossref and PubMed, drafts from the abstracts it finds, and checks every sentence against its source. If a claim can't be grounded, it doesn't get written. It becomes a question.</p>
+
+        <div class="composer" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask">
+          <form id="ask-form" class="ask">
+            <label class="sr" for="q">Your research question</label>
+            <input id="q" name="q" type="text" autocomplete="off" spellcheck="true" maxlength="300" />
+            <button class="go" type="submit" id="ask-go"><span>Draft with sources</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </form>
+          <div class="samples" aria-label="Example questions">
+            <button class="sample" data-q="Does sleep deprivation impair working memory?">Sleep loss &amp; working memory</button>
+            <button class="sample" data-q="Do standing desks reduce lower back pain in office workers?">Standing desks &amp; back pain</button>
+            <button class="sample" data-q="Does spaced repetition improve long-term retention in students?">Spaced repetition</button>
+            <button class="sample ghost" data-q="Do purple keyboards make programmers type faster?">A claim nobody studied</button>
+          </div>
+        </div>
+
+        <div class="composer" id="panel-check" role="tabpanel" aria-labelledby="tab-check" hidden>
+          <form id="check-form" class="check">
+            <label class="sr" for="draft">Paste a paragraph to check</label>
+            <textarea id="draft" name="draft" rows="4" maxlength="2400"></textarea>
+            <div class="check-row">
+              <button class="sample" type="button" id="draft-sample">Load a sample paragraph</button>
+              <button class="go" type="submit" id="check-go"><span>Check every sentence</span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12l5 5L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="workspace" id="workspace" aria-live="polite" hidden>
+        <aside class="trace" aria-label="Agent trace">
+          <h2>Agent trace</h2>
+          <ol id="trace"></ol>
+          <div class="tools" id="tools"></div>
+          <button class="ghost-btn" id="cancel" type="button" hidden>Cancel run</button>
+        </aside>
+        <article class="draft" aria-label="Draft">
+          <header class="draft-head">
+            <p class="kicker" id="draft-kicker">Draft</p>
+            <h2 id="draft-title"></h2>
+            <div class="meter" id="meter" aria-label="Verdicts"></div>
+          </header>
+          <div id="draft-body"></div>
+          <div class="exports" id="exports" hidden>
+            <button class="ghost-btn" id="copy-md" type="button">Copy Markdown</button>
+            <button class="ghost-btn" id="copy-bib" type="button">Copy BibTeX</button>
+            <span class="toast" id="toast" role="status"></span>
+          </div>
+        </article>
+        <aside class="sources" aria-label="Sources">
+          <h2>Sources <span class="count" id="src-count">0</span></h2>
+          <ol id="sources"></ol>
+        </aside>
+        <svg class="wire" id="wire" aria-hidden="true"><path id="wire-path" d=""/></svg>
+      </section>
+
+      <section class="how" id="how" aria-labelledby="how-title">
+        <h2 id="how-title">The model proposes. The checker decides.</h2>
+        <ol class="flow">
+          <li><b>Plan</b><span>Pick key terms; add PubMed when the question is biomedical.</span></li>
+          <li><b>Retrieve</b><span>OpenAlex, Crossref and Europe PMC in parallel, each with timeout, retry and back-off. One failing never sinks the run.</span></li>
+          <li><b>Rank</b><span>De-duplicate by DOI and title; BM25 over every abstract sentence; findings beat aims.</span></li>
+          <li><b>Compose</b><span>A model drafts JSON from numbered evidence only, or Citebound quotes the evidence verbatim.</span></li>
+          <li><b>Check</b><span>Each sentence must match a source sentence: key-term coverage, every number, same direction of effect.</span></li>
+          <li><b>Refuse</b><span>What fails becomes an open question. Disagreeing sources are shown side by side.</span></li>
+        </ol>
+      </section>
+    </main>
+    <footer class="foot">
+      <p>Built for the Zyrelyx Global AI Hackathon, Dec 2026. Sources: <a href="https://openalex.org" rel="noopener">OpenAlex</a>, <a href="https://www.crossref.org" rel="noopener">Crossref</a>, <a href="https://europepmc.org" rel="noopener">Europe PMC</a>. Runs in your browser. No account, no server.</p>
+      <p><a href="https://github.com/mogzz2008/citebound" rel="noopener">Source on GitHub</a></p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+ "id": "pllns_1ff122208bba096fd08a1b88caf722c6",
+ "object": "chat.completion",
+ "model": "gpt-6-luna-classic",
+ "_note": "Real reply captured from text.pollinations.ai on Dec 1, 2026 for the sleep fixtures.",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "{\"sentences\": [{\"text\": \"Sleep deprivation impaired emotional working memory accuracy, but not reaction times.\", \"cites\": [1]}, {\"text\": \"After 12 h of sleep deprivation, spatial working memory in a novel arm recognition task was significantly impaired, but not yet after 6 h.\", \"cites\": [7]}, {\"text\": \"Results showed neither type of sleep deprivation reduced visual working memory capacity.\", \"cites\": [3]}, {\"text\": \"Results also showed there was no effect of sleep deprivation on working memory performance.\", \"cites\": [4]}]}"
+   },
+   "finish_reason": "stop"
+  }
+ ]
+}
