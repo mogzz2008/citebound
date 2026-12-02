@@ -432,10 +432,12 @@ export class App {
     const w = ws.getBoundingClientRect();
     const a = from.getBoundingClientRect();
     const b = to.getBoundingClientRect();
-    const x1 = a.right - w.left + 2;
-    const y1 = a.top + a.height / 2 - w.top;
-    const x2 = b.left - w.left - 4;
-    const y2 = b.top + 22 - w.top;
+    // Client rects include any CSS scale on an ancestor (page zoom, presentation mode); the SVG draws in local px.
+    const s = ws.offsetWidth > 0 ? w.width / ws.offsetWidth : 1;
+    const x1 = (a.right - w.left) / s + 2;
+    const y1 = (a.top + a.height / 2 - w.top) / s;
+    const x2 = (b.left - w.left) / s - 4;
+    const y2 = (b.top - w.top) / s + 22;
     const dx = Math.max(40, (x2 - x1) / 2);
     path.setAttribute('d', `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`);
     ws.classList.remove('wired');
